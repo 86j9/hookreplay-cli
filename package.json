@@ -1,0 +1,15 @@
+{
+  "name": "hookreplay-cli",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "author": "Owen Wallace",
+  "bin": {
+    "hookreplay": "./src/cli.ts"
+  },
+  "scripts": {
+    "check": "node --experimental-strip-types --check src/cli.ts && node --experimental-strip-types --check tests/replay.test.ts",
+    "test": "node --experimental-strip-types --test tests/*.test.ts",
+    "replay": "node --experimental-strip-types src/cli.ts"
+  }
+}
