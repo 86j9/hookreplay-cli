@@ -81,3 +81,42 @@ test("posts a signed event to an endpoint", async () => {
     });
   }
 });
+
+test("retries server errors before reporting failure", async () => {
+  let requests = 0;
+  const server = createServer((_request, response) => {
+    requests += 1;
+    response.writeHead(500);
+    response.end("nope");
+  });
+
+  await new Promise<void>((resolve) => {
+    server.listen(0, "127.0.0.1", resolve);
+  });
+
+  try {
+    const address = server.address() as AddressInfo;
+    const result = await replayEvent(
+      { id: "evt_2", event: "push", payload: {} },
+      {
+        endpoint: `http://127.0.0.1:${address.port}/hook`,
+        secret: "test-secret",
+        maxAttempts: 2
+      }
+    );
+    assert.equal(result.ok, false);
+    assert.equal(result.status, 500);
+    assert.equal(result.attempts, 2);
+    assert.equal(requests, 2);
+  } finally {
+    await new Promise<void>((resolve, reject) => {
+      server.close((error) => {
+        if (error) {
+          reject(error);
+          return;
+        }
+        resolve();
+      });
+    });
+  }
+});
